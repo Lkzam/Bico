@@ -240,17 +240,6 @@ UI usa **inline styles** (não Tailwind). Tailwind apenas pontualmente.
 
 ---
 
-## Migração Pendente ⚠️
-
-Rodar no SQL Editor do Supabase antes do próximo deploy:
-```sql
-ALTER TABLE cancelled_job_logs ADD COLUMN IF NOT EXISTS cancel_reason text;
-ALTER TABLE notifications ADD COLUMN IF NOT EXISTS metadata jsonb;
-```
-Arquivo: `supabase/migrations/add_cancel_reason_and_notif_metadata.sql`
-
----
-
 ## Regra: Atualizar Obsidian ao Aprender Algo Novo
 
 Sempre que descobrirmos algo novo sobre o projeto — uma armadilha, um padrão de código, uma decisão de negócio, uma correção de bug, uma nova feature implementada — **atualizar a nota correspondente no Obsidian antes de encerrar a sessão**:
