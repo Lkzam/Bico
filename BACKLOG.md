@@ -38,14 +38,6 @@ A cada execução agendada, o agente:
 **Contexto/arquivos:** `src/lib/validation.ts`, seguir o estilo de `src/lib/__tests__/fees.test.ts`.
 **Prioridade:** média
 
-### [ ] Remover seção obsoleta "Migração Pendente" do CLAUDE.md
-**Objetivo:** O `CLAUDE.md` tem uma seção "## Migração Pendente ⚠️" que já foi aplicada no banco (registrada como aplicada em `supabase/MIGRATIONS.md`). Remover para não confundir.
-**Critério de pronto:**
-- A seção "## Migração Pendente ⚠️" é removida de `freela-app/CLAUDE.md`.
-- Nada mais é alterado no arquivo.
-**Contexto/arquivos:** `freela-app/CLAUDE.md`, conferir `supabase/MIGRATIONS.md` para confirmar que já está aplicada.
-**Prioridade:** baixa
-
 ---
 
 ## 🟡 Em andamento
@@ -60,3 +52,8 @@ A cada execução agendada, o agente:
 
 ## ✅ Concluído
 <!-- O agente move as tarefas prontas pra cá, com data e link do PR/commit. -->
+
+### [x] Remover seção obsoleta "Migração Pendente" do CLAUDE.md
+- **Data:** 2026-07-03
+- **PR:** https://github.com/Lkzam/Bico/pull/4
+- Removida a seção "## Migração Pendente ⚠️" do `CLAUDE.md` (migração `add_cancel_reason_and_notif_metadata.sql` já consta como aplicada em `supabase/MIGRATIONS.md`). Nenhuma outra alteração no arquivo.
