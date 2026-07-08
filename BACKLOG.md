@@ -30,14 +30,6 @@ A cada execução agendada, o agente:
 **Contexto/arquivos:** `src/lib/validation.ts` (helper `parseBody`), `src/app/api/withdraw/route.ts` (exemplo de uso). NÃO adicionar `value` ao schema de edit.
 **Prioridade:** média
 
-### [ ] Cobrir o helper de validação com testes
-**Objetivo:** Adicionar testes unitários para `src/lib/validation.ts`, garantindo que os schemas reutilizáveis funcionam.
-**Critério de pronto:**
-- Teste novo cobre `moneyAmountCoerced` (aceita `100`, `"100.50"`; rejeita `0`, negativos, mais de 2 casas, acima de 1.000.000) e `uuid` (aceita um uuid válido; rejeita `"123"`).
-- `npm test` passa com os testes novos verdes.
-**Contexto/arquivos:** `src/lib/validation.ts`, seguir o estilo de `src/lib/__tests__/fees.test.ts`.
-**Prioridade:** média
-
 ### [ ] Remover seção obsoleta "Migração Pendente" do CLAUDE.md
 **Objetivo:** O `CLAUDE.md` tem uma seção "## Migração Pendente ⚠️" que já foi aplicada no banco (registrada como aplicada em `supabase/MIGRATIONS.md`). Remover para não confundir.
 **Critério de pronto:**
@@ -60,3 +52,9 @@ A cada execução agendada, o agente:
 
 ## ✅ Concluído
 <!-- O agente move as tarefas prontas pra cá, com data e link do PR/commit. -->
+
+### [x] Cobrir o helper de validação com testes — 2026-07-02
+Testes unitários para `src/lib/validation.ts` (novo `src/lib/__tests__/validation.test.ts`):
+`moneyAmountCoerced` (aceita `100` e `"100.50"`; rejeita `0`, negativos, >2 casas, acima de 1.000.000; teto 1.000.000 aceito)
+e `uuid` (aceita uuid válido; rejeita `"123"`). `npm test` → 48 testes verdes; lint do arquivo novo limpo.
+PR: https://github.com/Lkzam/Bico/pull/3
