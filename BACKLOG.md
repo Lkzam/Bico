@@ -20,16 +20,6 @@ A cada execução agendada, o agente:
 ## 🟢 A Fazer
 <!-- Adicione tarefas aqui, uma por bloco. Formato: -->
 
-### [ ] Aplicar validação zod em cancel e edit de jobs
-**Objetivo:** Padronizar a validação de entrada nas rotas de cancelar e editar job, hoje feita manualmente, usando o helper `parseBody` + zod (igual às rotas de dinheiro).
-**Critério de pronto:**
-- `src/app/api/jobs/[id]/cancel/route.ts`: valida `{ reason: string (máx 2000, opcional) }` com zod.
-- `src/app/api/jobs/[id]/edit/route.ts`: valida os campos editáveis (`title`, `description`, `deadline_hours`, `work_type`, `address`) com zod — SEM permitir alterar `value` (regra de negócio: valor é imutável).
-- Nenhum comportamento existente muda para entradas válidas.
-- `npm test` e `npm run lint` passam.
-**Contexto/arquivos:** `src/lib/validation.ts` (helper `parseBody`), `src/app/api/withdraw/route.ts` (exemplo de uso). NÃO adicionar `value` ao schema de edit.
-**Prioridade:** média
-
 ### [ ] Remover seção obsoleta "Migração Pendente" do CLAUDE.md
 **Objetivo:** O `CLAUDE.md` tem uma seção "## Migração Pendente ⚠️" que já foi aplicada no banco (registrada como aplicada em `supabase/MIGRATIONS.md`). Remover para não confundir.
 **Critério de pronto:**
@@ -58,3 +48,14 @@ Testes unitários para `src/lib/validation.ts` (novo `src/lib/__tests__/validati
 `moneyAmountCoerced` (aceita `100` e `"100.50"`; rejeita `0`, negativos, >2 casas, acima de 1.000.000; teto 1.000.000 aceito)
 e `uuid` (aceita uuid válido; rejeita `"123"`). `npm test` → 48 testes verdes; lint do arquivo novo limpo.
 PR: https://github.com/Lkzam/Bico/pull/3
+
+### [x] Aplicar validação zod em cancel e edit de jobs — 2026-07-01
+Rotas `cancel` e `edit` de jobs agora validam entrada com `parseBody` + zod
+(reason opcional máx 2000; title/description/deadline_hours/work_type/address;
+`value` continua imutável). `npm test` passa (40 testes); sem novos erros de lint.
+PR: https://github.com/Lkzam/Bico/pull/2
+
+### [x] Forçar `rating` a ser inteiro de 1 a 5 em avaliações — 2026-07-01
+Validação de `rating` com zod (inteiro 1–5) em `reviews/submit`, via schema
+reutilizável em `validation.ts`. Branch `agent/rating-int-validation`.
+PR: https://github.com/Lkzam/Bico/pull/1
