@@ -2,533 +2,451 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { useState } from 'react'
-import { ArrowRight, Menu, X } from 'lucide-react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
+import {
+  ArrowRight, Menu, X, ChevronDown,
+  Zap, ShieldCheck, Star, Banknote,
+} from 'lucide-react'
 import LiquidEther from '@/components/LiquidEther'
+import './landing.css'
 
-export default function Home() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+/* ──────────────────────────────────────────────────────────────────────────
+   Conteúdo
+   ────────────────────────────────────────────────────────────────────────── */
+
+type Audience = 'freelancer' | 'company'
+
+const STEPS: Record<Audience, { n: string; t: string; d: string }[]> = {
+  freelancer: [
+    { n: '01', t: 'Monte seu perfil', d: 'Cadastre suas habilidades como tags. É isso que faz o trabalho certo chegar até você.' },
+    { n: '02', t: 'Receba o bico', d: 'Quando uma empresa publica algo compatível com suas tags, você é notificado na hora.' },
+    { n: '03', t: 'Aceite e entregue', d: 'No modo rápido, o primeiro que aceita fica com o trabalho — sem fila e sem leilão de preço.' },
+    { n: '04', t: 'Saque no PIX', d: 'Entrega aprovada, valor no seu saldo. Saque para sua chave PIX quando quiser.' },
+  ],
+  company: [
+    { n: '01', t: 'Publique o bico', d: 'Descreva o trabalho, defina o valor e o prazo — em horas ou em dias.' },
+    { n: '02', t: 'Escolha como contratar', d: 'Rápido (o primeiro que aceita), por propostas, ou contrato dividido em etapas.' },
+    { n: '03', t: 'Pague em escrow', d: 'O PIX fica retido no app. O profissional começa sabendo que o dinheiro já existe.' },
+    { n: '04', t: 'Aprove a entrega', d: 'Aprovou, o valor é liberado. Não aprovou, você contesta e o dinheiro continua retido.' },
+  ],
+}
+
+const DIFERENCIAIS = [
+  {
+    Icon: Zap,
+    t: 'Sob demanda, sem leilão',
+    d: 'O trabalho chega como notificação para quem tem a habilidade. No modo rápido, o primeiro que aceita fica com ele — ninguém precisa baixar preço para competir.',
+  },
+  {
+    Icon: ShieldCheck,
+    t: 'O dinheiro entra antes do trabalho',
+    d: 'A empresa paga no início e o valor fica retido em escrow. O profissional não trabalha no escuro, e a empresa só libera depois de aprovar a entrega.',
+  },
+  {
+    Icon: Star,
+    t: 'Reputação dos dois lados',
+    d: 'Empresa avalia profissional e profissional avalia empresa, de 1 a 5 estrelas. A nota acompanha a conta e influencia o que cada lado recebe.',
+  },
+  {
+    Icon: Banknote,
+    t: 'Saque direto na sua chave PIX',
+    d: 'Informe a chave e saque o saldo quando quiser. Sem abrir conta em banco nenhum e sem intermediário no meio do caminho.',
+  },
+]
+
+const FAQ = [
+  {
+    q: 'Quanto custa usar o Bico?',
+    a: 'Criar conta é grátis e não há mensalidade. A cobrança só acontece quando um trabalho é concluído: a empresa paga 10% acima do valor combinado e o profissional recebe 7% a menos. Em um bico de R$ 100, a empresa paga R$ 110 e o profissional fica com R$ 93. O saque em si não tem taxa.',
+  },
+  {
+    q: 'Quando o dinheiro cai na minha conta?',
+    a: 'Assim que a empresa aprova a entrega, o valor é creditado no seu saldo dentro do app. Se a empresa não responder em 5 horas, a aprovação acontece automaticamente. Com o saldo disponível, o saque vai para a sua chave PIX.',
+  },
+  {
+    q: 'E se a entrega vier errada?',
+    a: 'A empresa pode contestar em vez de aprovar. O valor permanece retido e o caso vai para análise antes de qualquer liberação — nenhum dos dois lados consegue sacar o dinheiro enquanto a disputa estiver aberta.',
+  },
+  {
+    q: 'Preciso de CNPJ?',
+    a: 'Não. Profissional precisa informar CPF para aceitar trabalhos, e empresa precisa de CPF ou CNPJ para publicar. É o que impede criação de contas em massa e mantém os dois lados identificáveis.',
+  },
+  {
+    q: 'Que tipo de trabalho cabe aqui?',
+    a: 'Trabalhos pontuais com entrega definida — design, desenvolvimento, planilhas, redação, edição, suporte. Pode ser remoto ou presencial: quem publica informa o tipo e, quando for presencial, o endereço.',
+  },
+]
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Utilidades
+   ────────────────────────────────────────────────────────────────────────── */
+
+/** Revela no scroll. Só transform+opacity; o CSS neutraliza em reduced-motion. */
+function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [shown, setShown] = useState(false)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (typeof IntersectionObserver === 'undefined') { setShown(true); return }
+
+    // Nunca deixar conteúdo preso em opacity:0. Se já está visível ou se o
+    // usuário já passou por ele (scroll rápido, âncora, restauração de
+    // posição), mostra na hora em vez de esperar uma interseção que não vem.
+    const rect = el.getBoundingClientRect()
+    if (rect.top < window.innerHeight * 0.95) { setShown(true); return }
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting || entry.boundingClientRect.top < 0) {
+          setShown(true); io.disconnect()
+        }
+      },
+      { rootMargin: '0px 0px -12% 0px', threshold: 0.1 },
+    )
+    io.observe(el)
+
+    // Rede de segurança: aconteça o que acontecer, o conteúdo aparece.
+    const failsafe = window.setTimeout(() => setShown(true), 1500)
+
+    return () => { io.disconnect(); window.clearTimeout(failsafe) }
+  }, [])
 
   return (
-    <div style={{ background: '#0b0e17', color: '#fff', fontFamily: 'var(--font-body), Inter, sans-serif' }}>
+    <div ref={ref} className="lp-reveal" data-shown={shown} style={{ transitionDelay: `${delay}ms` }}>
+      {children}
+    </div>
+  )
+}
 
-      <style>{`
-        /* ── Mobile responsivo — Landing Page ── */
+/** WebGL do hero só onde faz sentido: sem reduced-motion e fora de telas pequenas. */
+function useHeroFx() {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    setOn(!reduced && window.innerWidth >= 768)
+  }, [])
+  return on
+}
 
-        .nav-desktop  { display: flex; }
-        .nav-hamburger { display: none !important; }
+/* ──────────────────────────────────────────────────────────────────────────
+   Página
+   ────────────────────────────────────────────────────────────────────────── */
 
-        @media (max-width: 768px) {
-          .nav-desktop   { display: none !important; }
-          .nav-hamburger { display: flex !important; }
-          .nav-container { padding: 0 20px !important; height: 60px !important; }
+export default function Home() {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [audience, setAudience] = useState<Audience>('freelancer')
+  const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const heroFx = useHeroFx()
 
-          .hero-text {
-            max-width: 100% !important;
-            padding-left: 20px !important;
-            padding-right: 20px !important;
-            padding-top: 48px !important;
-            padding-bottom: 64px !important;
-          }
-          .hero-logo  { display: none !important; }
-          .hero-overlay { background: rgba(11,8,8,0.72) !important; }
-          .hero-ctas  { flex-direction: column !important; }
-          .hero-ctas a { justify-content: center !important; text-align: center; }
+  return (
+    <div className="lp">
 
-          .stats-outer  { padding: 0 20px !important; }
-          .stats-grid   {
-            display: grid !important;
-            grid-template-columns: repeat(2, 1fr) !important;
-            gap: 16px !important;
-          }
-          .stats-card   {
-            flex: none !important;
-            min-width: 0 !important;
-            max-width: 100% !important;
-            padding: 24px 16px !important;
-          }
-          .stats-num { font-size: 36px !important; }
+      {/* ── NAV ──────────────────────────────────────────────────────────── */}
+      <header className="lp-nav">
+        <div className="lp-nav-inner">
+          <Link href="/" className="lp-wordmark">Bico</Link>
 
-          .como-grid {
-            grid-template-columns: 1fr !important;
-            gap: 40px !important;
-            padding: 0 20px !important;
-          }
-          .como-visual { padding: 32px 24px !important; }
+          <nav className="lp-nav-links">
+            <a href="#como-funciona" className="lp-link">Como funciona</a>
+            <a href="#taxas" className="lp-link">Taxas</a>
+            <a href="#duvidas" className="lp-link">Dúvidas</a>
+          </nav>
 
-          .features-outer { padding: 0 20px !important; }
-          .features-h2    { font-size: 2rem !important; }
-
-          .testimonials-outer { padding: 0 20px !important; }
-          .testimonials-grid  { grid-template-columns: 1fr !important; }
-          .testimonial-card   { padding: 28px 20px !important; }
-
-          .cta-final-wrap { flex-direction: column !important; padding: 0 20px !important; gap: 32px !important; }
-
-          .footer-inner {
-            flex-direction: column !important;
-            align-items: center !important;
-            text-align: center !important;
-            padding: 32px 20px !important;
-            gap: 16px !important;
-          }
-        }
-
-        @media (max-width: 480px) {
-          .stats-grid { grid-template-columns: 1fr !important; }
-          .hero-headline { font-size: 2.8rem !important; }
-        }
-      `}</style>
-
-      {/* ── NAVBAR ── */}
-      <header style={{
-        position: 'sticky', top: 0, zIndex: 1000,
-        background: '#0b0e17',
-        borderBottom: '1px solid rgba(185,190,200,0.15)',
-      }}>
-        <div className="nav-container" style={{
-          maxWidth: 1400, margin: '0 auto',
-          padding: '0 48px', height: 72,
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        }}>
-          <span style={{ fontFamily: 'var(--font-heading), DM Sans, sans-serif', fontSize: 20, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>
-            Bico
-          </span>
-
-          {/* Desktop nav */}
-          <div className="nav-desktop" style={{ alignItems: 'center', gap: 12 }}>
-            <Link href="/login" style={{ fontSize: 14, color: 'rgba(185,190,200,0.78)', textDecoration: 'none', padding: '8px 16px', transition: 'color 0.2s' }}
-              onMouseOver={(e: React.MouseEvent<HTMLElement>) => (e.currentTarget.style.color = '#d4783a')}
-              onMouseOut={(e: React.MouseEvent<HTMLElement>) => (e.currentTarget.style.color = 'rgba(185,190,200,0.78)')}>
-              Entrar
-            </Link>
-            <Link href="/register" style={{
-              fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase',
-              padding: '11px 24px', borderRadius: 40,
-              background: '#1e2535', color: '#fff', textDecoration: 'none',
-              transition: 'background 0.2s, box-shadow 0.2s',
-            }}
-              onMouseOver={(e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.background = '#d94e18'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(217,78,24,0.35)'; }}
-              onMouseOut={(e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.background = '#1e2535'; e.currentTarget.style.boxShadow = 'none'; }}>
-              Começar grátis
-            </Link>
+          <div className="lp-nav-cta">
+            <Link href="/login" className="lp-link">Entrar</Link>
+            <Link href="/register" className="lp-btn lp-btn--primary">Criar conta</Link>
           </div>
 
-          {/* Mobile hamburger */}
           <button
-            className="nav-hamburger"
-            onClick={() => setMobileMenuOpen(o => !o)}
-            style={{
-              background: 'none', border: 'none', cursor: 'pointer',
-              color: '#fff', padding: 8, display: 'none',
-              alignItems: 'center', justifyContent: 'center',
-            }}
+            className="lp-burger"
+            onClick={() => setMenuOpen(o => !o)}
+            aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={menuOpen}
           >
-            {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+            {menuOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
         </div>
 
-        {/* Mobile dropdown */}
-        {mobileMenuOpen && (
-          <div style={{
-            background: '#0b0e17',
-            borderTop: '1px solid rgba(185,190,200,0.1)',
-            padding: '16px 20px',
-            display: 'flex', flexDirection: 'column', gap: 10,
-          }}>
-            <Link href="/login" onClick={() => setMobileMenuOpen(false)} style={{
-              fontSize: 15, color: 'rgba(185,190,200,0.85)', textDecoration: 'none',
-              padding: '13px 20px', borderRadius: 8,
-              background: 'rgba(255,255,255,0.04)',
-              textAlign: 'center',
-            }}>
-              Entrar
-            </Link>
-            <Link href="/register" onClick={() => setMobileMenuOpen(false)} style={{
-              fontSize: 13, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase',
-              padding: '14px 20px', borderRadius: 40,
-              background: '#d94e18', color: '#fff', textDecoration: 'none',
-              textAlign: 'center',
-            }}>
-              Começar grátis
-            </Link>
+        {menuOpen && (
+          <div className="lp-mobile-menu">
+            <a href="#como-funciona" className="lp-link" onClick={() => setMenuOpen(false)}>Como funciona</a>
+            <a href="#taxas" className="lp-link" onClick={() => setMenuOpen(false)}>Taxas</a>
+            <a href="#duvidas" className="lp-link" onClick={() => setMenuOpen(false)}>Dúvidas</a>
+            <Link href="/login" className="lp-btn lp-btn--quiet" onClick={() => setMenuOpen(false)}>Entrar</Link>
+            <Link href="/register" className="lp-btn lp-btn--primary" onClick={() => setMenuOpen(false)}>Criar conta</Link>
           </div>
         )}
       </header>
 
-      {/* ── HERO ── */}
-      <section style={{ position: 'relative', width: '100%', minHeight: '100vh', background: '#0b0808', overflow: 'hidden', display: 'flex', alignItems: 'center' }}>
+      {/* ── HERO ─────────────────────────────────────────────────────────── */}
+      <section className="lp-hero">
+        {heroFx && (
+          <div className="lp-hero-fx" aria-hidden="true">
+            <LiquidEther
+              colors={['#d94e18', '#c04010', '#d4783a']}
+              mouseForce={20}
+              cursorSize={100}
+              isViscous
+              viscous={30}
+              autoDemo
+              autoSpeed={0.5}
+              autoIntensity={2.2}
+            />
+          </div>
+        )}
+        <div className="lp-hero-veil" aria-hidden="true" />
 
-        {/* LiquidEther fundo */}
-        <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
-          <LiquidEther
-            colors={['#d94e18', '#c04010', '#d4783a']}
-            mouseForce={20}
-            cursorSize={100}
-            isViscous={true}
-            viscous={30}
-            autoDemo={true}
-            autoSpeed={0.5}
-            autoIntensity={2.2}
-          />
-        </div>
-
-        {/* Overlay */}
-        <div className="hero-overlay" style={{ position: 'absolute', inset: 0, zIndex: 1, background: 'linear-gradient(to right, rgba(11,8,8,0.82) 0%, rgba(11,8,8,0.55) 55%, rgba(11,8,8,0.1) 100%)' }} />
-
-        {/* Logo SVG direita — escondida no mobile */}
-        <div className="hero-logo" style={{
-          position: 'absolute',
-          top: '50%', left: '62%',
-          transform: 'translateY(-50%)',
-          zIndex: 5,
-          opacity: 0.92,
-          pointerEvents: 'none',
-        }}>
-          <Image src="/logo.svg" alt="Bico" width={340} height={192} style={{ objectFit: 'contain', filter: 'drop-shadow(0 0 40px rgba(217,78,24,0.35))' }} />
-        </div>
-
-        {/* Texto */}
-        <div className="hero-text" style={{
-          position: 'relative', zIndex: 10,
-          maxWidth: '46%', paddingLeft: '8%', paddingRight: 24, paddingTop: 80, paddingBottom: 80,
-        }}>
-          <div className="animate-fade-up-1" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 28 }}>
-            <div className="animate-dot-pulse" style={{ width: 8, height: 8, borderRadius: '50%', background: '#d94e18' }} />
-            <span style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#d94e18' }}>
+        <div className="lp-hero-inner">
+          <div>
+            <p className="lp-live lp-enter lp-enter-1">
+              <span className="lp-live-dot" aria-hidden="true" />
               Trabalhos em tempo real
-            </span>
+            </p>
+
+            <h1 className="lp-h1 lp-enter lp-enter-2">
+              Ganhe mais<br /><em>fazendo o que você sabe</em>
+            </h1>
+
+            <p className="lp-hero-sub lp-enter lp-enter-3">
+              O Bico conecta empresas a profissionais para trabalhos pontuais.
+              A empresa paga antes, o valor fica retido até a entrega ser aprovada
+              e o saque cai direto na sua chave PIX.
+            </p>
+
+            <div className="lp-hero-ctas lp-enter lp-enter-4">
+              <Link href="/register?role=freelancer" className="lp-btn lp-btn--primary lp-btn--lg">
+                Quero fazer bicos <ArrowRight size={15} />
+              </Link>
+              <Link href="/register?role=company" className="lp-btn lp-btn--ghost lp-btn--lg">
+                Quero contratar
+              </Link>
+            </div>
+
+            <p className="lp-hero-trust lp-enter lp-enter-4">
+              <span>Conta grátis</span>
+              <span aria-hidden="true">·</span>
+              <span>Pagamento retido até a entrega</span>
+              <span aria-hidden="true">·</span>
+              <span>Saque via PIX</span>
+            </p>
           </div>
 
-          <h1 className="hero-headline animate-fade-up-2" style={{
-            fontFamily: 'var(--font-body), Inter, sans-serif',
-            fontSize: 'clamp(3rem, 6.5vw, 7rem)',
-            fontWeight: 900, lineHeight: 0.95,
-            letterSpacing: '-0.03em', color: '#fff',
-            margin: '0 0 24px',
-          }}>
-            Ganhe mais<br />
-            <span style={{ color: 'rgba(160,152,148,0.88)' }}>fazendo o que<br />você sabe</span>
-          </h1>
-
-          <p className="animate-fade-up-3" style={{
-            fontSize: 'clamp(0.85rem, 1.1vw, 1rem)',
-            lineHeight: 1.72, color: 'rgba(160,152,148,0.88)',
-            maxWidth: 400, margin: '0 0 36px', fontWeight: 400,
-          }}>
-            Conectamos profissionais a empresas que precisam de bicos.
-            Receba uma notificação, aceite na hora
-            e receba via PIX direto no app.
-          </p>
-
-          <div className="hero-ctas animate-fade-up-4" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Link href="/register" style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8,
-              fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase',
-              padding: '15px 32px', background: '#d94e18', color: '#fff',
-              textDecoration: 'none', borderRadius: 4,
-              transition: 'background 0.2s, box-shadow 0.2s',
-            }}
-              onMouseOver={(e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.background = '#c04010'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(217,78,24,0.4)'; }}
-              onMouseOut={(e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.background = '#d94e18'; e.currentTarget.style.boxShadow = 'none'; }}>
-              Quero fazer bicos <ArrowRight size={13} />
-            </Link>
-            <Link href="/register" style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8,
-              fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase',
-              padding: '14px 32px',
-              border: '1px solid rgba(255,255,255,0.18)', color: 'rgba(255,255,255,0.8)',
-              textDecoration: 'none', borderRadius: 4,
-              transition: 'border-color 0.2s, color 0.2s',
-            }}
-              onMouseOver={(e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.borderColor = '#d94e18'; e.currentTarget.style.color = '#fff'; }}
-              onMouseOut={(e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.18)'; e.currentTarget.style.color = 'rgba(255,255,255,0.8)'; }}>
-              Sou empresa
-            </Link>
+          <div className="lp-hero-mark" aria-hidden="true">
+            <Image
+              src="/logo.svg"
+              alt=""
+              width={300}
+              height={170}
+              priority
+              style={{ objectFit: 'contain', filter: 'drop-shadow(0 0 48px rgba(217,78,24,0.3))' }}
+            />
           </div>
         </div>
       </section>
 
-      {/* ── STATS CARDS ── */}
-      <section style={{ background: '#0b0e17', padding: '80px 0' }}>
-        <div style={{ maxWidth: 1400, margin: '0 auto' }}>
-          <div className="stats-outer" style={{ padding: '0 48px' }}>
-            <div className="stats-grid" style={{ display: 'flex', gap: 32, flexWrap: 'wrap', justifyContent: 'center' }}>
-              {[
-                { num: '01', title: 'Crie seu perfil',       sub: 'Adicione tags de habilidades',             label: 'PASSO'      },
-                { num: '02', title: 'Receba notificações',   sub: 'Jobs compatíveis em tempo real',           label: 'PASSO'      },
-                { num: '03', title: 'Aceite na hora',        sub: 'Primeiro a aceitar fica com o job',        label: 'PASSO'      },
-                { num: 'PIX', title: 'Saque quando quiser', sub: 'Dinheiro direto na sua chave PIX',         label: 'PAGAMENTO'  },
-              ].map((card) => (
-                <StatsCard key={card.num} {...card} />
+      {/* ── COMO FUNCIONA (um bloco só, servindo os dois públicos) ───────── */}
+      <section className="lp-section" id="como-funciona">
+        <div className="lp-shell">
+          <Reveal>
+            <p className="lp-eyebrow">Como funciona</p>
+            <h2 className="lp-h2">Do anúncio ao PIX, sem intermediário</h2>
+            <p className="lp-lead" style={{ marginBottom: 'var(--sp-7)' }}>
+              O mesmo fluxo, visto dos dois lados. Escolha o seu.
+            </p>
+          </Reveal>
+
+          <Reveal delay={60}>
+            <div className="lp-switch" role="tablist" aria-label="Escolha seu perfil">
+              <button
+                role="tab"
+                aria-selected={audience === 'freelancer'}
+                data-on={audience === 'freelancer'}
+                onClick={() => setAudience('freelancer')}
+              >
+                Sou profissional
+              </button>
+              <button
+                role="tab"
+                aria-selected={audience === 'company'}
+                data-on={audience === 'company'}
+                onClick={() => setAudience('company')}
+              >
+                Sou empresa
+              </button>
+            </div>
+
+            <div className="lp-steps lp-steps-swap" key={audience}>
+              {STEPS[audience].map(s => (
+                <div className="lp-step" key={s.n}>
+                  <span className="lp-step-n">{s.n}</span>
+                  <p className="lp-step-t">{s.t}</p>
+                  <p className="lp-step-d">{s.d}</p>
+                </div>
               ))}
             </div>
-          </div>
+
+            <div style={{ marginTop: 'var(--sp-6)' }}>
+              <Link
+                href={`/register?role=${audience}`}
+                className="lp-btn lp-btn--quiet"
+              >
+                {audience === 'freelancer' ? 'Criar conta de profissional' : 'Criar conta de empresa'}
+                <ArrowRight size={15} />
+              </Link>
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* ── COMO FUNCIONA ── */}
-      <section style={{ background: '#0b0e17', padding: '80px 0', borderTop: '1px solid rgba(185,190,200,0.08)' }}>
-        <div className="como-grid" style={{ maxWidth: 1320, margin: '0 auto', padding: '0 60px', display: 'grid', gridTemplateColumns: '42% 1fr', gap: 80, alignItems: 'center' }}>
-
-          {/* Esquerda — visual */}
-          <div className="como-visual" style={{
-            background: 'linear-gradient(135deg, rgba(217,78,24,0.08) 0%, rgba(255,255,255,0.02) 100%)',
-            border: '1px solid rgba(217,78,24,0.2)',
-            borderRadius: 16, padding: '48px 40px',
-            display: 'flex', flexDirection: 'column', gap: 20,
-          }}>
-            {['Empresa posta um bico', 'Freelancer recebe notificação', 'Freelancer aceita', 'Trabalho é realizado', 'Entrega + pagamento via app'].map((step, i) => (
-              <div key={step} style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <div style={{
-                  width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
-                  background: i === 4 ? '#d94e18' : 'rgba(255,255,255,0.06)',
-                  border: `1px solid ${i === 4 ? '#d94e18' : 'rgba(255,255,255,0.12)'}`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 11, fontWeight: 700, color: '#fff',
-                }}>
-                  {i + 1}
-                </div>
-                <span style={{ fontSize: 14, color: i === 4 ? '#fff' : 'rgba(185,190,200,0.78)', fontWeight: i === 4 ? 600 : 400 }}>
-                  {step}
-                </span>
+      {/* ── TAXAS ────────────────────────────────────────────────────────── */}
+      <section className="lp-section lp-section--air" id="taxas">
+        <div className="lp-shell">
+          <div className="lp-fee-grid">
+            <Reveal>
+              <div>
+                <p className="lp-eyebrow">Taxas</p>
+                <h2 className="lp-h2">Você só paga quando o trabalho acontece</h2>
+                <p className="lp-lead">
+                  Não existe mensalidade nem taxa para criar conta ou publicar. A cobrança
+                  só entra quando um bico é concluído — se nada for entregue, ninguém paga nada.
+                </p>
+                <p className="lp-fee-note">
+                  O saque não tem taxa adicional: o saldo que você vê é o valor que cai no PIX.
+                </p>
               </div>
-            ))}
-          </div>
+            </Reveal>
 
-          {/* Direita — texto */}
-          <div>
-            <p style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#d4783a', marginBottom: 18 }}>
-              Como funciona
-            </p>
-            <h2 style={{
-              fontFamily: 'var(--font-body), Inter, sans-serif',
-              fontSize: 'clamp(2rem, 3.6vw, 3.2rem)',
-              fontWeight: 800, lineHeight: 1.08,
-              letterSpacing: '-0.02em', color: '#fff',
-              margin: '0 0 24px',
-            }}>
-              Simples como<br />apertar um botão
-            </h2>
-            <p style={{ fontSize: 'clamp(0.88rem, 1.1vw, 1rem)', lineHeight: 1.72, color: 'rgba(185,190,200,0.78)', maxWidth: 460, marginBottom: 40 }}>
-              A empresa publica um trabalho com as habilidades necessárias.
-              Quem tem as tags certas recebe a notificação e pode aceitar na hora.
-              O pagamento fica retido no app e só é liberado após a entrega — seguro para os dois lados.
-            </p>
-            <Link href="/register" style={{
-              display: 'inline-block',
-              fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase',
-              padding: '15px 32px', background: '#1e2535', color: '#fff',
-              textDecoration: 'none', transition: 'background 0.2s',
-            }}
-              onMouseOver={(e: React.MouseEvent<HTMLElement>) => (e.currentTarget.style.background = '#d94e18')}
-              onMouseOut={(e: React.MouseEvent<HTMLElement>) => (e.currentTarget.style.background = '#1e2535')}>
-              Criar conta grátis
-            </Link>
+            <Reveal delay={80}>
+              <div className="lp-fee-figure">
+                <p className="lp-eyebrow" style={{ marginBottom: 'var(--sp-2)' }}>
+                  Exemplo · bico de R$ 100
+                </p>
+                <div className="lp-fee-row">
+                  <span className="lp-fee-label">A empresa paga</span>
+                  <span className="lp-fee-value lp-num">R$ 110,00</span>
+                </div>
+                <div className="lp-fee-row">
+                  <span className="lp-fee-label">O profissional recebe</span>
+                  <span className="lp-fee-value lp-num" data-tone="ember">R$ 93,00</span>
+                </div>
+                <div className="lp-fee-row">
+                  <span className="lp-fee-label">Fica com o Bico</span>
+                  <span className="lp-fee-value lp-num">R$ 17,00</span>
+                </div>
+                <p className="lp-fee-note">
+                  São 10% somados ao valor para a empresa e 7% descontados do valor
+                  para o profissional, cobrados uma única vez, na conclusão.
+                </p>
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
-      {/* ── FEATURES / DIFERENCIAIS ── */}
-      <section style={{ background: '#0b0e17', padding: '80px 0', borderTop: '1px solid rgba(185,190,200,0.08)' }}>
-        <div className="features-outer" style={{ maxWidth: 1400, margin: '0 auto', padding: '0 48px' }}>
-          <p style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.2em', textTransform: 'uppercase', color: '#d4783a', marginBottom: 16, textAlign: 'center' }}>
-            — Por que o Bico
+      {/* ── DIFERENCIAIS ─────────────────────────────────────────────────── */}
+      <section className="lp-section">
+        <div className="lp-shell">
+          <Reveal>
+            <p className="lp-eyebrow">Por que o Bico</p>
+            <h2 className="lp-h2" style={{ marginBottom: 'var(--sp-7)' }}>
+              Feito para trabalho curto e dinheiro certo
+            </h2>
+          </Reveal>
+
+          <div className="lp-rows">
+            {DIFERENCIAIS.map(({ Icon, t, d }, i) => (
+              <Reveal key={t} delay={i * 60}>
+                <div className="lp-row">
+                  <span className="lp-row-icon" aria-hidden="true"><Icon size={18} /></span>
+                  <div>
+                    <h3 className="lp-row-t">{t}</h3>
+                    <p className="lp-row-d">{d}</p>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── FAQ ──────────────────────────────────────────────────────────── */}
+      <section className="lp-section" id="duvidas">
+        <div className="lp-shell">
+          <Reveal>
+            <p className="lp-eyebrow">Dúvidas</p>
+            <h2 className="lp-h2" style={{ marginBottom: 'var(--sp-7)' }}>
+              O que todo mundo pergunta antes de começar
+            </h2>
+          </Reveal>
+
+          <Reveal delay={60}>
+            <div className="lp-faq">
+              {FAQ.map((item, i) => {
+                const open = openFaq === i
+                return (
+                  <div className="lp-faq-item" key={item.q}>
+                    <button
+                      className="lp-faq-q"
+                      aria-expanded={open}
+                      aria-controls={`faq-a-${i}`}
+                      onClick={() => setOpenFaq(open ? null : i)}
+                    >
+                      {item.q}
+                      <ChevronDown className="lp-faq-chev" size={17} aria-hidden="true" />
+                    </button>
+                    {open && (
+                      <div className="lp-faq-a" id={`faq-a-${i}`}>
+                        <p>{item.a}</p>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── CTA FINAL ────────────────────────────────────────────────────── */}
+      <section className="lp-section lp-section--air lp-final">
+        <div className="lp-shell">
+          <Reveal>
+            <p className="lp-eyebrow">Comece agora</p>
+            <h2 className="lp-h2">Pronto para o seu primeiro bico?</h2>
+            <p className="lp-lead" style={{ marginBottom: 'var(--sp-7)' }}>
+              A conta sai em menos de um minuto e não custa nada.
+              Só ganhamos quando você ganha.
+            </p>
+            <div className="lp-hero-ctas" style={{ justifyContent: 'center' }}>
+              <Link href="/register?role=freelancer" className="lp-btn lp-btn--primary lp-btn--lg">
+                Quero fazer bicos <ArrowRight size={15} />
+              </Link>
+              <Link href="/register?role=company" className="lp-btn lp-btn--ghost lp-btn--lg">
+                Quero contratar
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── FOOTER ───────────────────────────────────────────────────────── */}
+      <footer className="lp-footer">
+        <div className="lp-footer-inner">
+          <span className="lp-wordmark">Bico</span>
+          <nav className="lp-footer-links">
+            <Link href="/termos" className="lp-link">Termos de Serviço</Link>
+            <Link href="/privacidade" className="lp-link">Privacidade</Link>
+            <Link href="/login" className="lp-link">Entrar</Link>
+            <Link href="/register" className="lp-link">Criar conta</Link>
+          </nav>
+          <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--ink-3)', margin: 0 }}>
+            © {new Date().getFullYear()} Nova Iris
           </p>
-          <h2 className="features-h2" style={{
-            fontFamily: 'var(--font-heading), DM Sans, sans-serif',
-            fontSize: '3.5rem', fontWeight: 600, lineHeight: 1.2,
-            letterSpacing: '-0.02em', color: '#f5f5f5',
-            textAlign: 'center', marginBottom: 56,
-          }}>
-            Feito para o brasileiro
-          </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 24 }}>
-            {[
-              { icon: '⚡', title: 'Rápido e sob demanda',  desc: 'Job aparece como notificação. O primeiro a aceitar fica com ele — sem fila, sem leilão.' },
-              { icon: '🔒', title: 'Pagamento protegido',   desc: 'A empresa paga antes. O dinheiro só é liberado para o freelancer após a entrega aprovada.' },
-              { icon: '⭐', title: 'Sistema de estrelas',   desc: 'Quanto melhor sua nota, mais jobs aparecem. Empresa ruim atrai freelancer ruim — e vice-versa.' },
-              { icon: '📱', title: 'Saque via PIX',         desc: 'Informe sua chave PIX e saque quando quiser, direto do app. Sem criar conta em lugar nenhum.' },
-            ].map((f) => (
-              <FeatureCard key={f.title} {...f} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── DEPOIMENTOS ── */}
-      <section style={{ background: '#0b0e17', padding: '96px 0', borderTop: '1px solid rgba(185,190,200,0.08)' }}>
-        <div className="testimonials-outer" style={{ maxWidth: 1400, margin: '0 auto', padding: '0 48px' }}>
-          <div style={{
-            fontSize: '0.6875rem', fontWeight: 600, letterSpacing: '0.35em',
-            textTransform: 'uppercase', color: '#C18F6B',
-            borderTop: '1px solid #C18F6B', paddingTop: 12, marginBottom: 48,
-            display: 'inline-block',
-          }}>
-            Confiado por profissionais
-          </div>
-          <div className="testimonials-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 32 }}>
-            {[
-              { text: '"Fiz R$1.200 no primeiro mês sem sair de casa. Só precisei cadastrar minhas habilidades de design e os jobs começaram a aparecer."', name: 'Ana Lima', role: 'Designer Gráfica, São Paulo' },
-              { text: '"Contratei um dev para um projeto urgente em menos de 10 minutos. O trabalho foi entregue no prazo e o pagamento foi totalmente seguro pelo app."', name: 'Ricardo Matos', role: 'CEO, Startup de Marketing' },
-              { text: '"Trabalho com Excel avançado e nunca imaginei que conseguiria bicos com isso. Já são 8 clientes atendidos pelo Bico."', name: 'Fernanda Costa', role: 'Analista Financeira, Belo Horizonte' },
-              { text: '"A nota de estrelas fez toda diferença. Mantemos nosso padrão alto e só recebemos freelancers realmente comprometidos."', name: 'Carlos Souza', role: 'Gerente de Projetos, Rio de Janeiro' },
-            ].map((t) => (
-              <TestimonialCard key={t.name} {...t} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── CTA FINAL ── */}
-      <section style={{ background: '#0b0808', padding: '96px 0', borderTop: '1px solid rgba(185,190,200,0.08)' }}>
-        <div className="cta-final-wrap" style={{ maxWidth: 900, margin: '0 auto', padding: '0 48px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 64, flexWrap: 'wrap' }}>
-          <div style={{ flex: 1, minWidth: 280 }}>
-            <p style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#d4783a', marginBottom: 16 }}>
-              Comece agora
-            </p>
-            <h2 style={{
-              fontFamily: 'var(--font-body), Inter, sans-serif',
-              fontSize: 'clamp(2rem, 3.6vw, 3.2rem)',
-              fontWeight: 800, lineHeight: 1.08,
-              letterSpacing: '-0.02em', color: '#fff', margin: 0,
-            }}>
-              Pronto para o<br />
-              <span style={{ color: 'rgba(160,152,148,0.88)' }}>seu primeiro bico?</span>
-            </h2>
-          </div>
-          <div style={{ flex: 1, minWidth: 280 }}>
-            <p style={{ fontSize: 'clamp(0.88rem, 1.1vw, 1rem)', lineHeight: 1.72, color: 'rgba(185,190,200,0.78)', marginBottom: 32 }}>
-              Crie sua conta em menos de 1 minuto. Grátis para sempre.
-              Só cobramos uma taxa quando um job for concluído — ou seja, só ganhamos se você ganhar.
-            </p>
-            <Link href="/register" style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8,
-              fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase',
-              padding: '16px 36px', background: '#d94e18', color: '#fff',
-              textDecoration: 'none', transition: 'background 0.2s, box-shadow 0.2s',
-            }}
-              onMouseOver={(e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.background = '#c04010'; e.currentTarget.style.boxShadow = '0 4px 24px rgba(217,78,24,0.4)'; }}
-              onMouseOut={(e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.background = '#d94e18'; e.currentTarget.style.boxShadow = 'none'; }}>
-              Criar conta grátis <ArrowRight size={13} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── FOOTER ── */}
-      <footer style={{ background: '#0b0e17', borderTop: '1px solid rgba(185,190,200,0.1)' }}>
-        <div className="footer-inner" style={{ maxWidth: 1400, margin: '0 auto', padding: '48px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
-          <span style={{ fontFamily: 'var(--font-heading)', fontSize: 18, fontWeight: 700, color: '#fff' }}>Bico</span>
-          <p style={{ fontSize: '0.85rem', color: 'rgba(185,190,200,0.5)', margin: 0 }}>©NovaIris. Todos os direitos reservados.</p>
-          <div style={{ display: 'flex', gap: 24 }}>
-            <Link href="/login"    style={{ fontSize: '0.95rem', color: 'rgba(185,190,200,0.6)', textDecoration: 'none' }}>Entrar</Link>
-            <Link href="/register" style={{ fontSize: '0.95rem', color: 'rgba(185,190,200,0.6)', textDecoration: 'none' }}>Cadastrar</Link>
-          </div>
         </div>
       </footer>
 
-    </div>
-  )
-}
-
-/* ── SUB-COMPONENTES ── */
-
-function StatsCard({ num, title, sub, label }: { num: string, title: string, sub: string, label: string }) {
-  return (
-    <div className="stats-card" style={{
-      background: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 100%)',
-      border: '1px solid rgba(255,255,255,0.12)',
-      borderRadius: 16, padding: '40px 32px',
-      display: 'flex', flexDirection: 'column', gap: 12,
-      flex: 1, minWidth: 220, maxWidth: 280,
-      alignItems: 'center', textAlign: 'center',
-      cursor: 'default', transition: 'all 0.3s ease',
-    }}
-      onMouseOver={(e: React.MouseEvent<HTMLElement>) => {
-        const el = e.currentTarget as HTMLDivElement
-        el.style.transform = 'translateY(-8px)'
-        el.style.boxShadow = '0 16px 48px rgba(217,78,24,0.15)'
-        el.style.borderColor = 'rgba(217,78,24,0.3)'
-      }}
-      onMouseOut={(e: React.MouseEvent<HTMLElement>) => {
-        const el = e.currentTarget as HTMLDivElement
-        el.style.transform = 'translateY(0)'
-        el.style.boxShadow = 'none'
-        el.style.borderColor = 'rgba(255,255,255,0.12)'
-      }}>
-      <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6b7280' }}>{label}</span>
-      <span className="stats-num" style={{ fontFamily: 'var(--font-heading), DM Sans, sans-serif', fontSize: 48, fontWeight: 700, lineHeight: 1, color: '#fff' }}>{num}</span>
-      <span style={{ fontFamily: 'var(--font-heading)', fontSize: 18, fontWeight: 600, color: '#fff' }}>{title}</span>
-      <span style={{ fontSize: 14, color: '#9ca3af', lineHeight: 1.5 }}>{sub}</span>
-    </div>
-  )
-}
-
-function FeatureCard({ icon, title, desc }: { icon: string, title: string, desc: string }) {
-  return (
-    <div style={{
-      background: 'linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)',
-      border: '1px solid rgba(255,255,255,0.1)',
-      borderRadius: 16, padding: '36px 32px',
-      transition: 'all 0.3s ease',
-    }}
-      onMouseOver={(e: React.MouseEvent<HTMLElement>) => {
-        const el = e.currentTarget as HTMLDivElement
-        el.style.borderColor = 'rgba(217,78,24,0.3)'
-        el.style.transform = 'translateY(-4px)'
-        el.style.boxShadow = '0 16px 48px rgba(217,78,24,0.1)'
-      }}
-      onMouseOut={(e: React.MouseEvent<HTMLElement>) => {
-        const el = e.currentTarget as HTMLDivElement
-        el.style.borderColor = 'rgba(255,255,255,0.1)'
-        el.style.transform = 'translateY(0)'
-        el.style.boxShadow = 'none'
-      }}>
-      <div style={{ fontSize: 28, marginBottom: 16 }}>{icon}</div>
-      <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: 18, fontWeight: 600, color: '#fff', marginBottom: 10 }}>{title}</h3>
-      <p style={{ fontSize: 14, lineHeight: 1.65, color: 'rgba(185,190,200,0.78)' }}>{desc}</p>
-    </div>
-  )
-}
-
-function TestimonialCard({ text, name, role }: { text: string, name: string, role: string }) {
-  return (
-    <div className="testimonial-card" style={{
-      border: '1px solid rgba(255,255,255,0.1)',
-      borderRadius: 8, padding: '40px',
-      background: 'rgba(255,255,255,0.02)',
-      display: 'flex', flexDirection: 'column', gap: 28,
-      transition: 'all 0.3s ease',
-    }}
-      onMouseOver={(e: React.MouseEvent<HTMLElement>) => {
-        const el = e.currentTarget as HTMLDivElement
-        el.style.borderColor = 'rgba(193,143,107,0.3)'
-        el.style.background = 'rgba(193,143,107,0.05)'
-        el.style.transform = 'translateY(-4px)'
-      }}
-      onMouseOut={(e: React.MouseEvent<HTMLElement>) => {
-        const el = e.currentTarget as HTMLDivElement
-        el.style.borderColor = 'rgba(255,255,255,0.1)'
-        el.style.background = 'rgba(255,255,255,0.02)'
-        el.style.transform = 'translateY(0)'
-      }}>
-      <p style={{ fontSize: 15, lineHeight: 1.6, color: 'rgba(255,255,255,0.7)', fontStyle: 'italic' }}>{text}</p>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-        <div style={{
-          width: 44, height: 44, borderRadius: '50%', flexShrink: 0,
-          background: 'linear-gradient(135deg, #d94e18, #1e2535)',
-          border: '2px solid rgba(193,143,107,0.3)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 16, fontWeight: 700, color: '#fff',
-        }}>
-          {name[0]}
-        </div>
-        <div>
-          <p style={{ fontFamily: 'var(--font-heading)', fontSize: 15, fontWeight: 600, color: '#f5f5f5', margin: 0 }}>{name}</p>
-          <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', margin: 0 }}>{role}</p>
-        </div>
-      </div>
     </div>
   )
 }

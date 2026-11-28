@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -17,6 +17,13 @@ export default function RegisterPage() {
   const [role, setRole] = useState<UserRole>('freelancer')
   const [form, setForm] = useState({ email: '', password: '', name: '', bio: '' })
   const [acceptedTerms, setAcceptedTerms] = useState(false)
+
+  // Papel vindo da landing (?role=company | ?role=freelancer).
+  // Lido em useEffect — nunca na init do useState, senão quebra o SSR.
+  useEffect(() => {
+    const r = new URLSearchParams(window.location.search).get('role')
+    if (r === 'company' || r === 'freelancer') setRole(r)
+  }, [])
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
