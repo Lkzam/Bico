@@ -14,13 +14,28 @@ const inter = Inter({
   weight: ["400", "500", "600", "700", "800", "900"],
 });
 
+const SITE_DESCRIPTION =
+  "O Bico conecta empresas a profissionais para trabalhos pontuais. A empresa paga antes, o valor fica retido até a entrega ser aprovada e o saque cai direto no PIX.";
+
 export const metadata: Metadata = {
   title: "Bico — Ganhe mais fazendo o que você sabe",
-  description: "Conectamos empresas a profissionais para trabalhos rápidos. Rápido, seguro e sem burocracia.",
+  description: SITE_DESCRIPTION,
   icons: {
     icon: '/logo.svg',
     shortcut: '/logo.svg',
     apple: '/logo.svg',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'pt_BR',
+    siteName: 'Bico',
+    title: 'Bico — Ganhe mais fazendo o que você sabe',
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Bico — Ganhe mais fazendo o que você sabe',
+    description: SITE_DESCRIPTION,
   },
 };
 

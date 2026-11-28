@@ -25,8 +25,10 @@
 
   --radius: 0.5rem;
 
-  --font-heading: var(--font-heading);
-  --font-body: var(--font-body);
+  /* NÃO redeclarar --font-heading/--font-body aqui.
+     As duas são definidas pelas classes do next/font no <html> (layout.tsx).
+     Redeclarar como `var(--font-heading)` cria referência circular, invalida
+     a variável e derruba o site inteiro para a fonte de sistema. */
 }
 
 @theme inline {
