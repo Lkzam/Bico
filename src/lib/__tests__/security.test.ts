@@ -1,5 +1,21 @@
 import { describe, it, expect } from 'vitest'
-import { secureCompare, isValidPixKey, isValidCPF, isValidCNPJ } from '../security'
+import { secureCompare, isAuthorizedToken, isValidPixKey, isValidCPF, isValidCNPJ } from '../security'
+
+describe('isAuthorizedToken (fail-closed)', () => {
+  it('aceita o token correto', () => {
+    expect(isAuthorizedToken('tok-123', 'tok-123')).toBe(true)
+  })
+  it('recusa token errado ou ausente', () => {
+    expect(isAuthorizedToken('tok-999', 'tok-123')).toBe(false)
+    expect(isAuthorizedToken(null, 'tok-123')).toBe(false)
+    expect(isAuthorizedToken('', 'tok-123')).toBe(false)
+  })
+  it('recusa tudo quando o segredo não está configurado no ambiente', () => {
+    expect(isAuthorizedToken('qualquer', undefined)).toBe(false)
+    expect(isAuthorizedToken('', '')).toBe(false)
+    expect(isAuthorizedToken(null, null)).toBe(false)
+  })
+})
 
 describe('secureCompare', () => {
   it('retorna true para strings iguais', () => {

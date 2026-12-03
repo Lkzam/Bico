@@ -20,6 +20,16 @@ export function secureCompare(a: string, b: string): boolean {
 }
 
 /**
+ * Confere um token recebido contra o segredo esperado (ex.: token de webhook).
+ * Fail-closed: se o segredo não estiver configurado no ambiente, recusa tudo —
+ * uma variável esquecida no deploy não pode deixar o endpoint aberto.
+ */
+export function isAuthorizedToken(received: string | null | undefined, expected: string | null | undefined): boolean {
+  if (!expected) return false
+  return secureCompare(received ?? '', expected)
+}
+
+/**
  * Valida se uma string é uma chave PIX válida.
  * Aceita: CPF, CNPJ, telefone (+55...), email ou UUID (chave aleatória).
  */
