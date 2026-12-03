@@ -45,16 +45,15 @@ O Bico resolve isso com **escrow**: o pagamento da empresa fica retido na plataf
 ### O caminho do dinheiro
 
 ```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> open: empresa publica
-    open --> in_progress: profissional aceita
-    in_progress --> delivered: entrega o arquivo
-    delivered --> payment_received: empresa paga o PIX<br/>(fica retido em escrow)
-    payment_received --> completed: empresa aprova<br/>ou cron aprova sozinho
-    payment_received --> disputed: empresa contesta
-    disputed --> completed: admin libera
-    completed --> [*]: 93% creditado → saque PIX
+flowchart TD
+    A([Empresa publica o bico]) --> B[Profissional aceita e trabalha]
+    B --> C[Entrega o arquivo]
+    C --> D{{Empresa paga o PIX<br/>💰 dinheiro retido em escrow}}
+    D --> E{Empresa aprova?}
+    E -- "sim, ou o cron aprova sozinho" --> F([✅ 93% creditado → saque via PIX])
+    E -- contesta --> G[⚖️ Disputa: admin arbitra]
+    G -- libera --> F
+    G -- estorna --> H([↩️ Valor devolvido à empresa])
 ```
 
 O arquivo entregue só fica disponível para a empresa **depois do pagamento**, e o dinheiro só chega ao profissional **depois da aprovação**. Nenhum dos lados fica exposto. No modo *contrato*, o pagamento é feito antes, pelo valor total, e liberado etapa por etapa.
