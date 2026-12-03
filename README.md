@@ -6,7 +6,7 @@
 
 **Marketplace de trabalhos pontuais com pagamento em escrow via PIX.**
 
-A empresa paga antes, o dinheiro fica retido até a entrega ser aprovada e o profissional saca direto na chave PIX.
+O pagamento da empresa fica retido até a entrega ser aprovada, e o profissional saca direto na chave PIX.
 
 [![CI](https://github.com/Lkzam/Bico/actions/workflows/ci.yml/badge.svg)](https://github.com/Lkzam/Bico/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js_16-000?logo=nextdotjs)
