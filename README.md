@@ -14,11 +14,23 @@ A empresa paga antes, o dinheiro fica retido até a entrega ser aprovada e o pro
 ![Supabase](https://img.shields.io/badge/Supabase_·_Postgres-3FCF8E?logo=supabase&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
 
-**[bico-jobs.vercel.app](https://bico-jobs.vercel.app)**
+**[🌐 Ver no ar](https://bico-jobs.vercel.app)** · [Arquitetura](#arquitetura) · [Decisões de engenharia](#decisões-de-engenharia) · [Como rodar](#como-rodar) · [Limitações](#limitações-conhecidas)
 
 </div>
 
-![Landing do Bico](docs/screenshots/landing.png)
+<table>
+  <tr>
+    <td width="72%"><img src="docs/screenshots/landing.png" alt="Landing do Bico no desktop" /></td>
+    <td width="28%"><img src="docs/screenshots/mobile.png" alt="Landing do Bico no celular" /></td>
+  </tr>
+</table>
+
+<div align="center">
+
+| 🧪 **63** testes automatizados | 🗄️ **18** migrations SQL | ⚙️ **15** funções Postgres | 🔌 **36** rotas de API |
+|:---:|:---:|:---:|:---:|
+
+</div>
 
 ---
 
@@ -26,9 +38,28 @@ A empresa paga antes, o dinheiro fica retido até a entrega ser aprovada e o pro
 
 Contratar alguém para um trabalho curto (uma arte, uma planilha, um conserto) tem um risco dos dois lados: quem contrata tem medo de pagar e não receber, e quem trabalha tem medo de entregar e não ser pago.
 
-O Bico resolve isso com **escrow**: a empresa paga no início, o valor fica retido e só é liberado para o profissional quando a entrega é aprovada. Se ninguém responde, o sistema aprova sozinho. Se há desacordo, abre-se uma disputa que um administrador arbitra.
+O Bico resolve isso com **escrow**: o pagamento da empresa fica retido na plataforma e só é liberado para o profissional quando a entrega é aprovada. Se ninguém responde, o sistema aprova sozinho. Se há desacordo, abre-se uma disputa que um administrador arbitra.
 
 ![Como funciona](docs/screenshots/como-funciona.png)
+
+### O caminho do dinheiro
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> open: empresa publica
+    open --> in_progress: profissional aceita
+    in_progress --> delivered: entrega o arquivo
+    delivered --> payment_received: empresa paga o PIX<br/>(fica retido em escrow)
+    payment_received --> completed: empresa aprova<br/>ou cron aprova sozinho
+    payment_received --> disputed: empresa contesta
+    disputed --> completed: admin libera
+    completed --> [*]: 93% creditado → saque PIX
+```
+
+O arquivo entregue só fica disponível para a empresa **depois do pagamento**, e o dinheiro só chega ao profissional **depois da aprovação**. Nenhum dos lados fica exposto. No modo *contrato*, o pagamento é feito antes, pelo valor total, e liberado etapa por etapa.
+
+Cada transição que mexe em dinheiro é **atômica e idempotente**: rodar a mesma transição duas vezes (um webhook repetido, por exemplo) não credita duas vezes.
 
 ## Funcionalidades
 
@@ -86,6 +117,26 @@ Webhooks e crons exigem token, comparado em tempo constante (`timingSafeEqual`).
 - RLS em todas as tabelas e nos buckets de arquivos (só os participantes do trabalho acessam o chat e as entregas; entregas usam URL assinada de 60 min).
 - Três clientes Supabase separados (browser, servidor autenticado e admin), e o admin nunca chega ao cliente.
 - Rate limiting por IP no `proxy.ts`, CPF/CNPJ validados por dígito verificador e o valor do trabalho imutável depois de criado.
+
+## Estrutura do projeto
+
+```
+src/
+├── app/
+│   ├── api/                # 36 Route Handlers (jobs, payments, contracts, withdraw, admin…)
+│   ├── dashboard/          # áreas da empresa, do profissional e do admin
+│   └── (auth)/             # login, cadastro e recuperação de senha
+├── lib/
+│   ├── payments/           # PaymentGateway + Efí (PIX) + Pagar.me (cartão) + escrow
+│   ├── security.ts         # comparação timing-safe, tokens fail-closed, CPF/CNPJ/PIX
+│   ├── validation.ts       # schemas Zod das entradas da API
+│   ├── fees.ts · treasury.ts
+│   └── __tests__/          # testes Vitest
+└── proxy.ts                # rate limiting (Upstash) e proteção de rotas
+supabase/
+├── migrations/             # 18 migrations: RLS, RPCs atômicas, contratos, tesouraria
+└── tests/                  # teste SQL das funções de dinheiro
+```
 
 ## Como rodar
 
