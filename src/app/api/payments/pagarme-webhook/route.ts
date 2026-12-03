@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
-import { secureCompare } from '@/lib/security'
+import { isAuthorizedToken } from '@/lib/security'
 import { parsePagarmeWebhook, getChargeStatus } from '@/lib/payments/pagarme'
 import { settleConfirmedPayment } from '@/lib/payments/escrow'
 import { notifyAdminAlert } from '@/lib/email'
@@ -10,12 +10,10 @@ import { NextResponse } from 'next/server'
 // Protegido por token na URL (PAGARME_WEBHOOK_TOKEN), igual ao webhook Efí.
 export async function POST(req: Request) {
   const { searchParams } = new URL(req.url)
-  const expected = process.env.PAGARME_WEBHOOK_TOKEN
-  if (expected) {
-    if (!secureCompare(searchParams.get('token') ?? '', expected)) {
-      console.warn('[pagarme-webhook] token inválido')
-      return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-    }
+  // Fail-closed: sem PAGARME_WEBHOOK_TOKEN configurado, o endpoint recusa tudo.
+  if (!isAuthorizedToken(searchParams.get('token'), process.env.PAGARME_WEBHOOK_TOKEN)) {
+    console.warn('[pagarme-webhook] token inválido ou PAGARME_WEBHOOK_TOKEN ausente')
+    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
   }
 
   try {

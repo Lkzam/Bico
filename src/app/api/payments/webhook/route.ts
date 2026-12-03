@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
-import { secureCompare } from '@/lib/security'
+import { isAuthorizedToken } from '@/lib/security'
 import { getPaymentGateway } from '@/lib/payments'
 import { settleConfirmedPayment } from '@/lib/payments/escrow'
 import { notifyAdminAlert } from '@/lib/email'
@@ -9,16 +9,12 @@ import { NextResponse } from 'next/server'
 export async function POST(req: Request) {
   // ── Validação de segurança ──────────────────────────────────────────────
   // O token é enviado como ?token=XXX na URL do webhook cadastrado no PSP.
+  // Fail-closed: sem EFIBANK_WEBHOOK_TOKEN configurado, o endpoint recusa tudo.
   const { searchParams } = new URL(req.url)
-  const webhookToken = process.env.EFIBANK_WEBHOOK_TOKEN
-
-  if (webhookToken) {
-    const receivedToken = searchParams.get('token') ?? ''
-    if (!secureCompare(receivedToken, webhookToken)) {
-      // Não loga o token recebido — pode vazar tokens parcialmente válidos em logs
-      console.warn('[webhook] Token inválido recebido')
-      return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-    }
+  if (!isAuthorizedToken(searchParams.get('token'), process.env.EFIBANK_WEBHOOK_TOKEN)) {
+    // Não loga o token recebido — pode vazar tokens parcialmente válidos em logs
+    console.warn('[webhook] Token inválido ou EFIBANK_WEBHOOK_TOKEN ausente')
+    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
   }
 
   try {

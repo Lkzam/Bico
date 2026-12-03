@@ -4,7 +4,13 @@ import { createClient } from '@/lib/supabase/server'
 import fs from 'fs'
 import path from 'path'
 
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY })
+// Cliente criado sob demanda: instanciar no topo do módulo quebra o build
+// (coleta de page data) em ambientes sem GROQ_API_KEY, como os previews.
+let groqClient: Groq | null = null
+function getGroq(): Groq {
+  groqClient ??= new Groq({ apiKey: process.env.GROQ_API_KEY })
+  return groqClient
+}
 
 // Carrega a base de conhecimento do arquivo .md — edite o arquivo para atualizar o suporte
 const SYSTEM_PROMPT = fs.readFileSync(
@@ -43,7 +49,7 @@ export async function POST(req: NextRequest) {
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        const response = await groq.chat.completions.create({
+        const response = await getGroq().chat.completions.create({
           model: 'llama-3.3-70b-versatile',
           max_tokens: 1024,
           stream: true,
